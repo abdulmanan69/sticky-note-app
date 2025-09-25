@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sticky Notes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .header {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            padding: 15px 25px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            display: flex;
+            gap: 15px;
+        }
+
+        .add-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .help-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .add-btn:hover, .help-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .add-btn:hover {
+            background: #ff5252;
+        }
+
+        .help-btn:hover {
+            background: #43a047;
+        }
+
+        .sticky-note {
+            position: absolute;
+            width: 250px;
+            min-height: 250px;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.3);
+            cursor: move;
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .sticky-note::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 0;
+            height: 0;
+            border-top: 30px solid rgba(0, 0, 0, 0.05);
+            border-left: 30px solid transparent;
+            border-radius: 0 8px 0 0;
+        }
+
+        .sticky-note:hover {
+            box-shadow: 8px 8px 20px rgba(0, 0, 0, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .sticky-note.dragging {
+            z-index: 100;
+            transform: rotate(2deg);
+        }
+
+        .note-header {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+        }
+
+        .delete-btn {
+            background: rgba(255, 255, 255, 0.3);
+            border: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s ease;
+        }
+
+        .delete-btn:hover {
+            background: rgba(255, 0, 0, 0.5);
+            color: white;
+        }
+
+        .note-content-container {
+            flex: 1;
+            overflow: auto;
+            border-radius: 4px;
+            /* Custom scrollbar styles */
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+        }
+
+        .note-content-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .note-content-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .note-content-container::-webkit-scrollbar-thumb {
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+            border: transparent;
+        }
+
+        .note-content-container::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .note-content {
+            background: transparent;
+            border: none;
+            resize: none;
+            outline: none;
+            font-size: 16px;
+            line-height: 1.5;
+            color: #333;
+            width: 100%;
+            min-height: 200px;
+            padding: 5px;
+        }
+
+        .note-content:focus {
+            border: 1px dashed rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+            padding: 4px;
+        }
+
+        /* Color variants */
+        .yellow { background: linear-gradient(145deg, #fff9c4, #fff176); }
+        .pink { background: linear-gradient(145deg, #f8bbd0, #f48fb1); }
+        .green { background: linear-gradient(145deg, #c8e6c9, #a5d6a7); }
+        .blue { background: linear-gradient(145deg, #bbdefb, #90caf9); }
+
+        /* Curl effect for authenticity */
+        .sticky-note.yellow::after {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 80%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            filter: blur(5px);
+            z-index: -1;
+        }
+
+        .sticky-note.pink::after {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 80%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            filter: blur(5px);
+            z-index: -1;
+        }
+
+        .sticky-note.green::after {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 80%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            filter: blur(5px);
+            z-index: -1;
+        }
+
+        .sticky-note.blue::after {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 80%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            filter: blur(5px);
+            z-index: -1;
+        }
+
+        /* Texture effect */
+        .sticky-note::before {
+            background-image: 
+                radial-gradient(circle at 100% 100%, rgba(0,0,0,0.05) 2px, transparent 2px),
+                radial-gradient(circle at 0% 100%, rgba(0,0,0,0.05) 2px, transparent 2px);
+            background-size: 10px 10px;
+        }
+
+        /* Help modal */
+        .help-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .help-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .help-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+
+        .help-modal.active .help-content {
+            transform: translateY(0);
+        }
+
+        .help-content h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .help-content ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        .help-content li {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .help-content li:last-child {
+            border-bottom: none;
+        }
+
+        .help-content li::before {
+            content: "•";
+            color: #ff6b6b;
+            font-weight: bold;
+            display: inline-block;
+            width: 20px;
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .close-help {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.3s ease;
+        }
+
+        .close-help:hover {
+            background: #eee;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <button class="add-btn" id="addNote">+</button>
+        <button class="help-btn" id="helpBtn">i</button>
+    </div>
+
+    <div class="help-modal" id="helpModal">
+        <div class="help-content">
+            <button class="close-help" id="closeHelp">&times;</button>
+            <h2>Sticky Notes Help</h2>
+            <ul>
+                <li>Click the <strong>+</strong> button to create a new sticky note</li>
+                <li>Drag notes by their header to move them around the screen</li>
+                <li>Type directly in notes to add content</li>
+                <li>Notes are automatically saved and will persist after closing</li>
+                <li>Click the <strong>×</strong> button on a note to delete it</li>
+                <li>Notes come in four colors: yellow, pink, green, and blue</li>
+                <li>Notes will stay on top of other windows</li>
+                <li>Hover over notes to see a subtle lift effect</li>
+                <li>Scrollbars appear when note content exceeds the note size</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        class StickyNotesApp {
+            constructor() {
+                this.notes = [];
+                this.noteIdCounter = 0;
+                this.colors = ['yellow', 'pink', 'green', 'blue'];
+                this.init();
+            }
+
+            init() {
+                this.loadNotesFromStorage();
+                document.getElementById('addNote').addEventListener('click', () => this.createNote());
+                document.getElementById('helpBtn').addEventListener('click', () => this.showHelp());
+                document.getElementById('closeHelp').addEventListener('click', () => this.hideHelp());
+                document.getElementById('helpModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('helpModal')) {
+                        this.hideHelp();
+                    }
+                });
+                this.setupGlobalEventListeners();
+            }
+
+            setupGlobalEventListeners() {
+                document.addEventListener('mouseup', () => {
+                    this.notes.forEach(note => {
+                        if (note.isDragging) {
+                            note.isDragging = false;
+                            note.element.classList.remove('dragging');
+                            this.saveNotesToStorage();
+                        }
+                    });
+                });
+            }
+
+            showHelp() {
+                document.getElementById('helpModal').classList.add('active');
+            }
+
+            hideHelp() {
+                document.getElementById('helpModal').classList.remove('active');
+            }
+
+            createNote(x = 100, y = 100, content = '', color = null) {
+                const noteId = this.noteIdCounter++;
+                const noteColor = color || this.colors[Math.floor(Math.random() * this.colors.length)];
+                
+                const noteElement = document.createElement('div');
+                noteElement.className = `sticky-note ${noteColor}`;
+                noteElement.style.left = `${x}px`;
+                noteElement.style.top = `${y}px`;
+                noteElement.innerHTML = `
+                    <div class="note-header">
+                        <button class="delete-btn">×</button>
+                    </div>
+                    <div class="note-content-container">
+                        <textarea class="note-content" placeholder="Type your note here...">${content}</textarea>
+                    </div>
+                `;
+
+                document.body.appendChild(noteElement);
+
+                const note = {
+                    id: noteId,
+                    element: noteElement,
+                    x: x,
+                    y: y,
+                    content: content,
+                    color: noteColor,
+                    isDragging: false,
+                    offsetX: 0,
+                    offsetY: 0
+                };
+
+                this.setupNoteEventListeners(note);
+                this.notes.push(note);
+                this.saveNotesToStorage();
+                
+                return note;
+            }
+
+            setupNoteEventListeners(note) {
+                const header = note.element.querySelector('.note-header');
+                const deleteBtn = note.element.querySelector('.delete-btn');
+                const contentArea = note.element.querySelector('.note-content');
+
+                // Make the note draggable from the header
+                header.addEventListener('mousedown', (e) => {
+                    if (e.target === deleteBtn) return;
+                    this.startDragging(note, e);
+                });
+
+                // Delete note
+                deleteBtn.addEventListener('click', () => {
+                    this.deleteNote(note.id);
+                });
+
+                // Save content on input
+                contentArea.addEventListener('input', () => {
+                    note.content = contentArea.value;
+                    this.saveNotesToStorage();
+                });
+
+                // Bring to front when clicked
+                note.element.addEventListener('mousedown', () => {
+                    this.bringToFront(note);
+                });
+            }
+
+            startDragging(note, e) {
+                note.isDragging = true;
+                note.element.classList.add('dragging');
+                note.offsetX = e.clientX - note.element.getBoundingClientRect().left;
+                note.offsetY = e.clientY - note.element.getBoundingClientRect().top;
+                this.bringToFront(note);
+
+                const mouseMoveHandler = (e) => {
+                    if (!note.isDragging) return;
+                    
+                    note.x = e.clientX - note.offsetX;
+                    note.y = e.clientY - note.offsetY;
+                    
+                    // Keep note within viewport bounds
+                    const maxX = window.innerWidth - note.element.offsetWidth;
+                    const maxY = window.innerHeight - note.element.offsetHeight;
+                    note.x = Math.max(0, Math.min(note.x, maxX));
+                    note.y = Math.max(0, Math.min(note.y, maxY));
+                    
+                    note.element.style.left = `${note.x}px`;
+                    note.element.style.top = `${note.y}px`;
+                };
+
+                const mouseUpHandler = () => {
+                    document.removeEventListener('mousemove', mouseMoveHandler);
+                    document.removeEventListener('mouseup', mouseUpHandler);
+                    if (note.isDragging) {
+                        note.isDragging = false;
+                        note.element.classList.remove('dragging');
+                        this.saveNotesToStorage();
+                    }
+                };
+
+                document.addEventListener('mousemove', mouseMoveHandler);
+                document.addEventListener('mouseup', mouseUpHandler);
+            }
+
+            bringToFront(note) {
+                // Bring the note to the front by adjusting z-index
+                const maxZ = Math.max(...this.notes.map(n => parseInt(n.element.style.zIndex) || 10), 10);
+                note.element.style.zIndex = maxZ + 1;
+            }
+
+            deleteNote(noteId) {
+                const noteIndex = this.notes.findIndex(note => note.id === noteId);
+                if (noteIndex !== -1) {
+                    const note = this.notes[noteIndex];
+                    note.element.remove();
+                    this.notes.splice(noteIndex, 1);
+                    this.saveNotesToStorage();
+                }
+            }
+
+            saveNotesToStorage() {
+                const notesData = this.notes.map(note => ({
+                    id: note.id,
+                    x: note.x,
+                    y: note.y,
+                    content: note.content,
+                    color: note.color
+                }));
+                
+                localStorage.setItem('stickyNotes', JSON.stringify(notesData));
+                localStorage.setItem('noteIdCounter', this.noteIdCounter.toString());
+            }
+
+            loadNotesFromStorage() {
+                const notesData = JSON.parse(localStorage.getItem('stickyNotes') || '[]');
+                this.noteIdCounter = parseInt(localStorage.getItem('noteIdCounter')) || 0;
+
+                notesData.forEach(noteData => {
+                    this.createNote(
+                        noteData.x,
+                        noteData.y,
+                        noteData.content,
+                        noteData.color
+                    );
+                });
+            }
+        }
+
+        // Initialize the app when the DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new StickyNotesApp();
+        });
+    </script>
+</body>
+</html>
